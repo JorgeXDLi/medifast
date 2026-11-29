@@ -8,6 +8,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.header.HeaderWriterFilter;
 
 import lombok.RequiredArgsConstructor;
 import pe.edu.utp.medifast.security.RedireccionPorRol;
@@ -27,6 +28,9 @@ public class SecurityConfig {
 		http
 				.authorizeHttpRequests(auth -> auth
 						.requestMatchers("/login", "/registro", "/error", "/css/**", "/js/**", "/img/**").permitAll()
+						// Monitoreo: UptimeRobot consulta health sin sesión; el resto de actuator solo lo ve el médico
+						.requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+						.requestMatchers("/actuator/**").hasRole("MEDICO")
 						.requestMatchers("/paciente/**").hasRole("PACIENTE")
 						.requestMatchers("/medico/**").hasRole("MEDICO")
 						.anyRequest().authenticated())
@@ -44,7 +48,9 @@ public class SecurityConfig {
 						.deleteCookies("JSESSIONID")
 						.logoutSuccessUrl("/login?salir")
 						.permitAll())
-				.sessionManagement(session -> session.invalidSessionUrl("/login?expirada"));
+				.sessionManagement(session -> session.invalidSessionUrl("/login?expirada"))
+				// CSP con nonce por petición (hallazgo ZAP 10038)
+				.addFilterAfter(new CspNonceFilter(), HeaderWriterFilter.class);
 		return http.build();
 	}
 

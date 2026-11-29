@@ -138,7 +138,7 @@
 
 <footer class="reserva-footer pago-footer">Consultorio Medifast · <span th:text="${nombreMedico}">Dr. Moisés Barrantes Cabrera</span> · Trujillo, Perú</footer>
 <div th:replace="~{fragments/layout :: scripts}"></div>
-<script>
+<script th:nonce="${cspNonce}">
     (() => {
         const modal = document.getElementById("modalVencido");
         const mostrarVencido = () => bootstrap.Modal.getOrCreateInstance(modal).show();

@@ -57,6 +57,9 @@ public interface CitaDao extends JpaRepository<Cita, Long> {
 	List<ConteoEstadoDto> contarPorEstado(@Param("idMedico") Long idMedico, @Param("desde") LocalDate desde,
 			@Param("hasta") LocalDate hasta, @Param("estado") EstadoCitaEnum estado);
 
+	/** Total de citas en un estado (métrica {@code medifast.citas} de monitoreo). */
+	long countByEstado(EstadoCitaEnum estado);
+
 	/** Citas del paciente sin contar {@code idExcluida} (tamaño del historial de P5). */
 	long countByPacienteIdAndIdNot(Long idPaciente, Long idExcluida);
 }

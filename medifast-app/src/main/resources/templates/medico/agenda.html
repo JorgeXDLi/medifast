@@ -227,7 +227,7 @@
 
 <footer class="perfil-footer agenda-footer">Consultorio Medifast · Dr. Moisés Barrantes Cabrera · Trujillo, Perú</footer>
 <div th:replace="~{fragments/layout :: scripts}"></div>
-<script>
+<script th:nonce="${cspNonce}">
     // Los filtros se aplican al cambiar la fecha o el estado; sin JS queda el botón "Aplicar".
     const filtros = document.getElementById("agendaFiltros");
     filtros.querySelector("#agendaEstado").addEventListener("change", () => filtros.submit());

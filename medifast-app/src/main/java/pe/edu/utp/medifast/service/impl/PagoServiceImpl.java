@@ -86,13 +86,14 @@ public class PagoServiceImpl implements PagoService {
 				.filter(encontrada -> encontrada.getIdPaciente().equals(idPaciente))
 				.orElseThrow(() -> new AccesoDenegadoException("La cita no pertenece al paciente autenticado."));
 		long segundos = cita.getEstado() == EstadoCitaEnum.PENDIENTE_PAGO && cita.getExpiraEn() != null
-				? Math.max(0, Duration.between(LocalDateTime.now(clock), cita.getExpiraEn()).toSeconds())
+				? Math.max(0, Duration.between(LocalDateTime.now(clock).atZone(clock.getZone()),
+						cita.getExpiraEn().atZone(clock.getZone())).toSeconds())
 				: 0;
 		return new PagoPendienteDto(cita, tarifa(cita.getIdMedico(), cita.getTipoCita()).getPrecio(), segundos);
 	}
 
 	@Override
-	@Transactional
+	@Transactional(rollbackFor = IOException.class)
 	public Pago registrarPago(Long citaId, Long idPaciente, String nroOperacion, MultipartFile comprobante)
 			throws IOException {
 		Cita cita = citaDao.findParaPagarById(citaId)

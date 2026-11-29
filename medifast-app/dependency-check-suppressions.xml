@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+    <suppress>
+        <notes><![CDATA[
+        Falso positivo. CVE-2022-31691 afecta a Spring Tools 4 para Eclipse (<= 4.16.0) y a las extensiones
+        de VS Code (Spring Boot Tools, Concourse, Bosh, Cloudfoundry Manifest <= 1.39.0), no a la librería
+        spring-boot-devtools: se asoció por los CPE vmware:spring_boot_tools / spring_tools. Además, devtools es
+        runtime + optional y spring-boot-maven-plugin lo excluye del JAR de producción.
+        ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.springframework\.boot/spring-boot-devtools@.*$</packageUrl>
+        <vulnerabilityName>CVE-2022-31691</vulnerabilityName>
+    </suppress>
+</suppressions>

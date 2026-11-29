@@ -5,7 +5,9 @@
 
 MEDIFAST es un sistema web en el que los pacientes del Consultorio Medifast se registran, consultan los horarios libres y reservan una cita adjuntando la constancia de un pago con Yape (simulado). El médico revisa la constancia, valida o rechaza el pago, gestiona su agenda, registra si el paciente asistió y obtiene reportes exportables a Excel.
 
-Este README es la referencia funcional y técnica del proyecto. Si un informe, un diagrama o el prototipo lo contradicen, se corrigen ellos. El seguimiento de la rúbrica y de las evidencias del APF3 está en [docs/entregables/checklist-apf3.md](docs/entregables/checklist-apf3.md).
+**Aplicación en producción:** <https://medifast-phrl.onrender.com/> (Render + MySQL en Enzonic, monitoreada con UptimeRobot). Detalle en [§15](#15-despliegue-monitoreo-y-mantenimiento).
+
+Este README es la referencia funcional y técnica del proyecto. Si un informe, un diagrama o el prototipo lo contradicen, se corrigen ellos. El seguimiento de la rúbrica del Proyecto Final está en [docs/entregables/informe-cumplimiento-proyecto-final.md](docs/entregables/informe-cumplimiento-proyecto-final.md) (el del APF3, en [checklist-apf3.md](docs/entregables/checklist-apf3.md)).
 
 ---
 
@@ -25,7 +27,8 @@ Este README es la referencia funcional y técnica del proyecto. Si un informe, u
 12. [Estructura del proyecto](#12-estructura-del-proyecto)
 13. [Scripts, diagramas y documentos](#13-scripts-diagramas-y-documentos)
 14. [Cómo ejecutar](#14-cómo-ejecutar)
-15. [Equipo](#15-equipo)
+15. [Despliegue, monitoreo y mantenimiento](#15-despliegue-monitoreo-y-mantenimiento)
+16. [Equipo](#16-equipo)
 
 ---
 
@@ -82,7 +85,8 @@ El rol sale de la cuenta: la pantalla de login no pide elegirlo.
 | Pago simulado    | Pantalla tipo Yape con el monto según el tipo de cita, constancia adjunta, opción de retomar el pago mientras no vencen los 15 min                      |
 | Gestión médica | Agenda, ver constancia, validar pago, rechazar pago (= cancelar con observación), cancelar con observación, atendida / no asistió                      |
 | Reportes         | (1) Citas por día, semana o estado; (2) pagos validados por período. Ambos con indicadores de resumen y exportables a .xlsx                             |
-| Plataforma       | Web responsive sobre MySQL, ejecutada en localhost. BD multi-médico y multi-consultorio; la interfaz opera con un médico                                |
+| Plataforma       | Web responsive sobre MySQL, **desplegada en la nube** (Render + Enzonic, HTTPS) y ejecutable en localhost. BD multi-médico y multi-consultorio; la interfaz opera con un médico |
+| Operación        | Imagen Docker construida con Maven, integración continua (GitHub Actions), health check y métricas (Actuator), monitoreo externo (UptimeRobot), logs con niveles y auditoría, cron jobs y backups diarios automatizados con prueba de restauración |
 
 ### 3.2 Fuera del alcance
 
@@ -94,14 +98,15 @@ El rol sale de la cuenta: la pantalla de login no pide elegirlo.
 - **Comunicación:** notificaciones o confirmaciones por correo, SMS o WhatsApp.
 - **Información clínica:** historia clínica, diagnósticos, recetas, telemedicina.
 - **Pagos reales:** integración con Yape o bancos, facturación electrónica. El pago es solo una simulación y no pide credenciales bancarias.
-- **Otros:** inteligencia artificial, app móvil nativa, despliegue en la nube.
+- **Infraestructura de pago:** planes con disco persistente, alta disponibilidad, escalado horizontal o dominio propio. El despliegue usa solo planes gratuitos (§3.3).
+- **Otros:** inteligencia artificial, app móvil nativa.
 
 ### 3.3 Supuestos y restricciones
 
 - La interfaz trabaja con un médico y un consultorio; la BD admite varios.
 - Java es el lenguaje principal (≥ 50 % del stack).
 - Uso obligatorio de Google Guava, Apache Commons, Apache POI y Logback.
-- Ejecución en localhost, sin costo de infraestructura.
+- Infraestructura sin costo: Render (plan gratuito) para la aplicación, Enzonic para MySQL 8.4, UptimeRobot para el monitoreo y GitHub Actions para CI y backups. El plan gratuito de Render suspende la instancia tras ~15 min sin tráfico (UptimeRobot la mantiene activa) y su disco es efímero: las constancias subidas y los archivos de log no sobreviven a un redeploy (ver [plan de mantenimiento](docs/plan-mantenimiento.md#4-riesgos-conocidos)).
 
 ---
 
@@ -222,10 +227,13 @@ Los estados se guardan con los nombres de la BD y se muestran con estas etiqueta
 | RNF09 | Usabilidad     | Reserva en ≤ 4 pantallas desde el login, contador visible de los 15 min y mensajes de error claros                                                 | Prueba de usabilidad            |
 | RNF10 | Mantenibilidad | MVC + DAO + SOLID; Javadoc en los servicios                                                                                                         | Revisión de código            |
 | RNF11 | Calidad        | Aplicar TDD en las reglas de negocio y alcanzar una cobertura objetivo de ≥ 60 % en la capa `service`                                            | JUnit + JaCoCo                  |
-| RNF12 | Portabilidad   | Se ejecuta en localhost con Java 21 y MySQL 8.4, en macOS, Linux o Windows, siguiendo este README                                                   | Instalación limpia             |
+| RNF12 | Portabilidad   | Se ejecuta en localhost con Java 21 y MySQL 8.4 (macOS, Linux o Windows) y como contenedor Docker en la nube, configurado solo con variables de entorno | Instalación limpia + `Dockerfile` |
 | RNF13 | Auditoría     | Columnas `creado_en` / `actualizado_en` en todas las tablas; log de login, logout, reserva, validación, rechazo y cancelación                 | Modelo físico + logs           |
 | RNF14 | Librerías     | Uso real de Guava, Apache Commons, Apache POI y Logback (§11.3)                                                                                    | `pom.xml` + código           |
 | RNF15 | Versionado     | Todo el código y la documentación versionados en GitHub, con commits pequeños y descriptivos                                                     | Historial de commits            |
+| RNF16 | Despliegue     | La aplicación se publica por HTTPS desde `main`; cada PR pasa por CI (`./mvnw verify`) antes del merge                                            | URL pública + GitHub Actions     |
+| RNF17 | Monitoreo      | Health check público (`/actuator/health`), métricas de negocio y alertas por correo ante caídas (comprobación cada 5 min)                          | UptimeRobot + `/actuator/metrics` |
+| RNF18 | Mantenimiento  | Backup diario automatizado de la BD con retención de 30 días y prueba de restauración en cada ejecución                                            | Workflow `Backup BD`             |
 
 La autenticación consulta `usuario` por `numero_documento`, verifica `contrasena_hash` con bcrypt de coste 10 y obtiene `rol` y `activo` de esa misma fila. El esquema no guarda intentos fallidos: `IntentosLoginService` mantiene el bloqueo temporal en una caché Guava en memoria, que expira tras 15 minutos. Por ello, los bloqueos no sobreviven un reinicio ni se comparten entre varias instancias; una futura ejecución distribuida requeriría una caché compartida.
 
@@ -786,7 +794,7 @@ Modelos conceptual, lógico y físico, restricciones, índices y diccionario de 
 
 ### 11.1 Arquitectura
 
-La arquitectura objetivo de MEDIFAST corresponde a un monolito Spring Boot organizado en capas mediante MVC y ejecutado en localhost.
+MEDIFAST es un monolito Spring Boot organizado en capas mediante MVC. Se ejecuta en localhost para desarrollo y como contenedor Docker en Render para producción (arquitectura de despliegue en [§15](#15-despliegue-monitoreo-y-mantenimiento)).
 
 Los controladores deberán depender de interfaces de servicio; los servicios concentrarán las reglas de negocio y accederán a la base de datos únicamente mediante interfaces DAO implementadas con Spring Data JPA.
 
@@ -854,6 +862,7 @@ Detalle de dependencias entre clases: [T-01 Arquitectura](docs/diagramas/tecnico
 | **Apache Commons IO**    | `FilenameUtils` / `FileUtils` para guardar constancias de forma segura (`AlmacenamientoLocal`)                                                                                   |
 | **Apache POI**           | Exportación de los reportes a .xlsx (`ExcelExportador`)                                                                                                                             |
 | **Logback**              | `logback-spring.xml` con consola y archivo rotativo; eventos de auditoría (login, reserva, validación, rechazo, cancelación)                                                      |
+| **Spring Boot Actuator + Micrometer** | `/actuator/health` público para UptimeRobot; `/actuator/metrics` (rol MEDICO) con métricas JVM/HTTP y de negocio (`MetricasNegocio`, contador `medifast.eventos` en `Auditoria`) |
 
 ### 11.4 Stack
 
@@ -867,7 +876,10 @@ Detalle de dependencias entre clases: [T-01 Arquitectura](docs/diagramas/tecnico
 | Boilerplate   | Lombok (getters, setters y constructores en entidades y servicios)   |
 | Build         | Maven (wrapper `./mvnw` incluido)                                  |
 | Pruebas       | JUnit 5, Mockito, Spring Boot Test, JaCoCo                           |
-| Contenedores  | Docker Compose (solo para la BD de desarrollo)                       |
+| Contenedores  | Docker: imagen multi-etapa de la app (`medifast-app/Dockerfile`); Docker Compose para la BD de desarrollo |
+| Despliegue    | Render (aplicación, HTTPS) + Enzonic (MySQL 8.4)                     |
+| CI y backups  | GitHub Actions (`ci.yml`, `backup-bd.yml`)                           |
+| Monitoreo     | Spring Boot Actuator, Micrometer, UptimeRobot, Logback               |
 | Prototipo     | Figma Make (§7.2)                                                   |
 | Diagramas     | Mermaid                                                              |
 | Versionado    | Git + GitHub                                                         |
@@ -878,25 +890,32 @@ Detalle de dependencias entre clases: [T-01 Arquitectura](docs/diagramas/tecnico
 
 El repositorio utiliza una estructura monorepo que integra documentación, scripts de base de datos y la aplicación Spring Boot.
 
-**Nota:** la estructura mostrada a continuación representa la **estructura objetivo de MEDIFAST**. Algunos controladores, servicios, utilidades y plantillas todavía se encuentran en desarrollo y serán incorporados progresivamente durante el APF3. El estado real de implementación de las interfaces se encuentra documentado en la sección 7.3.
-
 ```text
 medifast/
 ├── README.md                     # este documento
 ├── docker-compose.yml            # MySQL 8.4 con el esquema y los datos de prueba
+├── .github/workflows/
+│   ├── ci.yml                    # pruebas + JaCoCo en cada PR y en main
+│   └── backup-bd.yml             # backup diario de la BD + prueba de restauración
+├── scripts/                      # backup.sh, restore.sh, verificar-salud.sh (ver §15)
 ├── docs/
+│   ├── despliegue.md             # plan de despliegue (Render + Enzonic)
+│   ├── plan-monitoreo.md         # logs, health, métricas y alertas
+│   ├── plan-mantenimiento.md     # cron jobs, backups, scripts y procedimientos
+│   ├── pruebas/                  # informe de pruebas de software y seguridad
 │   ├── diagramas/                # diagramas Mermaid (ver §13)
 │   ├── sql/                      # scripts de la BD (ver §13)
 │   ├── capturas/                 # capturas de P0–P10 de la aplicación en ejecución
-│   └── entregables/              # APF1, APF2, Project Charter, rúbrica y checklist del APF3
+│   └── entregables/              # APF1–APF3, Project Charter, rúbricas, informe de cumplimiento y presentaciones
 └── medifast-app/                 # aplicación Spring Boot + Thymeleaf
     ├── pom.xml
+    ├── Dockerfile, .dockerignore # imagen de producción (Maven → JRE 21)
     ├── lombok.config             # marca el código generado por Lombok para que JaCoCo lo excluya
     ├── mvnw, mvnw.cmd
     └── src/
         ├── main/java/pe/edu/utp/medifast/
         │   ├── MedifastAppApplication.java
-        │   ├── config/           # SecurityConfig, TiempoConfig (ckckClock America/Lima)
+        │   ├── config/           # SecurityConfig, TiempoConfig (Clock America/Lima), MetricasNegocio (Micrometer)
         │   ├── controller/       # AuthController, PerfilController, ReservaController, MisCitasController, AgendaController, ReporteController, ManejadorErrores
         │   ├── service/          # interfaces de servicio (reglas de negocio)
         │   │   └── impl/         # implementaciones
@@ -951,7 +970,10 @@ Todos están en Mermaid; GitHub y VS Code los muestran directamente. El [índice
 
 | Archivo                                                                               | Contenido                                                                                             |
 | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| [checklist-apf3.md](docs/entregables/checklist-apf3.md)                                | Cobertura de la rúbrica, estado de los entregables y evidencias que hay que reunir                   |
+| [informe-cumplimiento-proyecto-final.md](docs/entregables/informe-cumplimiento-proyecto-final.md) | Cumplimiento de la rúbrica del Proyecto Final: puntos cumplidos y pendientes                    |
+| `PROY_INDICACIONES Y RUBRICA _I58N.pdf` (raíz)                                       | Consigna y rúbrica del Proyecto Final                                                                 |
+| `MEDIFAST_Final_Sustentacion.pptx`                                                  | Presentación de la sustentación final                                                                 |
+| [checklist-apf3.md](docs/entregables/checklist-apf3.md)                                | Cobertura de la rúbrica del APF3, estado de los entregables y evidencias                              |
 | [rubrica_apf3.txt](docs/entregables/rubrica_apf3.txt)                                  | Rúbrica de evaluación del APF3                                                                      |
 | `APF1_Medifast.pdf`, `APF2_Medifast_Grupo2.pdf`, `Project_Charter_Medifast.pdf` | Informes y acta de constitución entregados                                                           |
 | `docs/javadoc/`                                                                     | Documentación técnica generada mediante Javadoc para las principales clases y métodos del sistema. |
@@ -1006,13 +1028,49 @@ docker exec -i medifast-mysql mysql -uroot -proot < docs/sql/05_evento_vencimien
 | `MEDIFAST_DB_PASSWORD` | `medifast_app`                                                     |
 | `MEDIFAST_UPLOADS_DIR` | `uploads/comprobantes`                                             |
 
-**Pruebas y cobertura:** `./mvnw test` (en Windows: `.\mvnw.cmd test`) → reporte en `medifast-app/target/site/jacoco/index.html`.
+**Pruebas y cobertura:** `./mvnw test` (en Windows: `.\mvnw.cmd test`) → reporte en `medifast-app/target/site/jacoco/index.html`. Resultado del 2026-11-28: **272 pruebas, 0 fallos; 95 % de líneas cubiertas** (detalle en [docs/pruebas/](docs/pruebas/README.md)).
+
+**Javadoc:** `./mvnw javadoc:javadoc` → `medifast-app/target/reports/apidocs/index.html`.
+
+**Health check local:** <http://localhost:8080/actuator/health>.
 
 **Reiniciar la BD desde cero:** `docker compose down -v && docker compose up -d`.
 
 ---
 
-## 15. Equipo
+## 15. Despliegue, monitoreo y mantenimiento
+
+```mermaid
+flowchart LR
+    DEV["Equipo<br/>rama + Pull Request"] --> GH["GitHub<br/>main"]
+    GH -->|"CI: ./mvnw verify"| CI["GitHub Actions<br/>ci.yml"]
+    GH -->|"auto-deploy"| R["Render<br/>Docker: Maven → JRE 21<br/>Spring Boot (perfil prod)"]
+    U["Paciente / Médico"] -->|HTTPS| R
+    R -->|"JDBC (variables de entorno)"| DB[("Enzonic<br/>MySQL 8.4<br/>evento ev_vencer_reservas")]
+    UR["UptimeRobot<br/>cada 5 min"] -->|"GET /actuator/health"| R
+    UR -.->|"alerta por correo"| DEV
+    BK["GitHub Actions<br/>backup-bd.yml (02:00)"] -->|mysqldump| DB
+    BK -->|"artefacto 30 días<br/>+ prueba de restauración"| GH
+```
+
+| Tema | Qué hay | Documento |
+| --- | --- | --- |
+| **Despliegue** | `Dockerfile` multi-etapa (JDK 21 + `./mvnw` → JRE 21 con el JAR extraído para un arranque rápido, usuario sin root, puerto por `PORT`); Render despliega `main`; configuración por variables de entorno; `ci.yml` ejecuta las pruebas en cada PR | [docs/despliegue.md](docs/despliegue.md) |
+| **Monitoreo** | Logback con niveles por perfil, archivo rotativo y log de auditoría enmascarado; `/actuator/health` (estado de app y BD); `/actuator/metrics` con métricas JVM, HTTP y de negocio; UptimeRobot con alertas por correo | [docs/plan-monitoreo.md](docs/plan-monitoreo.md) |
+| **Mantenimiento** | Cron jobs: `GeneracionHorarioJob` (02:00, Spring `@Scheduled`) y evento MySQL `ev_vencer_reservas` (cada minuto); backup diario automatizado con rotación y prueba de restauración; scripts `backup.sh`, `restore.sh`, `verificar-salud.sh` | [docs/plan-mantenimiento.md](docs/plan-mantenimiento.md) |
+| **Pruebas** | Informe de pruebas de software (JUnit, Mockito, JaCoCo) y de seguridad (OWASP ZAP, Dependabot / Dependency-Check) | [docs/pruebas/README.md](docs/pruebas/README.md) |
+
+**Endpoints de operación:**
+
+| Endpoint | Acceso | Uso |
+| --- | --- | --- |
+| `/actuator/health` | Público | UptimeRobot y *Health Check Path* de Render. Sin sesión solo devuelve `{"status":"UP"}`; el médico ve el detalle (BD, disco) |
+| `/actuator/info` | Rol MEDICO | Nombre y versión desplegada |
+| `/actuator/metrics` | Rol MEDICO | `medifast.citas`, `medifast.pagos`, `medifast.eventos`, `http.server.requests`, `jvm.memory.used`, `hikaricp.connections.active` |
+
+---
+
+## 16. Equipo
 
 | Integrante                         | Código   |
 | ---------------------------------- | --------- |

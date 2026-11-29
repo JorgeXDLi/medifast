@@ -116,7 +116,7 @@ public final class FormatoVista {
 			return fin;
 		}
 		String inicio = desde.getDayOfMonth()
-				+ (desde.getMonth() == hasta.getMonth() && desde.getYear() == hasta.getYear()
+				+ (desde.getMonth().equals(hasta.getMonth()) && desde.getYear() == hasta.getYear()
 						? ""
 						: " " + mes(desde, TextStyle.SHORT))
 				+ (desde.getYear() == hasta.getYear() ? "" : " " + desde.getYear());

@@ -12,6 +12,7 @@ import org.springframework.data.repository.query.Param;
 import pe.edu.utp.medifast.dto.PagoValidadoDto;
 import pe.edu.utp.medifast.dto.TotalPagosDto;
 import pe.edu.utp.medifast.model.Pago;
+import pe.edu.utp.medifast.model.enums.EstadoPagoEnum;
 
 /** DAO de {@link Pago}. */
 public interface PagoDao extends JpaRepository<Pago, Long> {
@@ -63,4 +64,7 @@ public interface PagoDao extends JpaRepository<Pago, Long> {
             @Param("hastaExclusivo") LocalDateTime hastaExclusivo);
 
     Optional<Pago> findByCitaId(Long idCita);
+
+    /** Total de pagos en un estado (métrica {@code medifast.pagos} de monitoreo). */
+    long countByEstado(EstadoPagoEnum estado);
 }

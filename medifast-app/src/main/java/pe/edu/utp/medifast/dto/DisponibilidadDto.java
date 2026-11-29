@@ -19,6 +19,5 @@ public record DisponibilidadDto(TipoCitaEnum tipo, int duracionMin, BigDecimal p
   public DisponibilidadDto {
     inicios = List.copyOf(inicios);
     bloques = List.copyOf(bloques);
-    citaActiva = citaActiva == null ? Optional.empty() : citaActiva;
   }
 }

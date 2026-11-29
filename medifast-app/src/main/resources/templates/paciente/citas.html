@@ -205,7 +205,7 @@
 
 <footer class="perfil-footer">Consultorio Medifast · Dr. Moisés Barrantes Cabrera · Trujillo, Perú</footer>
 <div th:replace="~{fragments/layout :: scripts}"></div>
-<script>
+<script th:nonce="${cspNonce}">
     // Mismo contador que P2: al llegar a 0 se recarga y la cita aparece como "Vencida" en Historial.
     const contador = document.querySelector("[data-segundos]");
     if (contador) {
