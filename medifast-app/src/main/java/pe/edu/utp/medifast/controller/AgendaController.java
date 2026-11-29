@@ -351,7 +351,7 @@ public class AgendaController {
 
 	/** "De 09:00 a 13:00" según el horario del día (RN-08). */
 	private static String rangoDeAtencion(List<HorarioSemanal> horario, DayOfWeek dia) {
-		List<HorarioSemanal> delDia = horario.stream().filter(h -> h.getDiaSemana() == dia).toList();
+		List<HorarioSemanal> delDia = horario.stream().filter(h -> dia.equals(h.getDiaSemana())).toList();
 		if (delDia.isEmpty()) {
 			return "Sin horario de atención";
 		}
@@ -387,7 +387,7 @@ public class AgendaController {
 	private static String subtituloSemana(LocalDate desde, LocalDate hasta) {
 		String fin = hasta.getDayOfMonth() + " de " + FormatoVista.mes(hasta, TextStyle.FULL) + " de " + hasta.getYear();
 		String inicio = desde.getDayOfMonth()
-				+ (desde.getMonth() == hasta.getMonth() ? "" : " de " + FormatoVista.mes(desde, TextStyle.FULL))
+				+ (desde.getMonth().equals(hasta.getMonth()) ? "" : " de " + FormatoVista.mes(desde, TextStyle.FULL))
 				+ (desde.getYear() == hasta.getYear() ? "" : " de " + desde.getYear());
 		return "Semana del " + inicio + " al " + fin;
 	}
@@ -396,7 +396,7 @@ public class AgendaController {
 	private static String etiquetaSemana(LocalDate desde, LocalDate hasta) {
 		String fin = hasta.getDayOfMonth() + " " + FormatoVista.mes(hasta, TextStyle.SHORT) + " " + hasta.getYear();
 		String inicio = desde.getDayOfMonth()
-				+ (desde.getMonth() == hasta.getMonth() ? "" : " " + FormatoVista.mes(desde, TextStyle.SHORT))
+				+ (desde.getMonth().equals(hasta.getMonth()) ? "" : " " + FormatoVista.mes(desde, TextStyle.SHORT))
 				+ (desde.getYear() == hasta.getYear() ? "" : " " + desde.getYear());
 		return inicio + " – " + fin;
 	}

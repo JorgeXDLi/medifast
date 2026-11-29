@@ -151,7 +151,8 @@ public class ReservaController {
 		model.addAttribute("citaActiva", citaActiva.orElse(null));
 		model.addAttribute("pagoPendiente", pagoPendiente);
 		model.addAttribute("segundosRestantes", pagoPendiente
-				? Duration.between(ahora, citaActiva.get().getExpiraEn()).toSeconds()
+				? Duration.between(ahora.atZone(clock.getZone()), citaActiva.get().getExpiraEn().atZone(clock.getZone()))
+						.toSeconds()
 				: 0);
 		model.addAttribute("estadoActivo", citaActiva
 				.map(cita -> EtiquetasEstado.claseCita(cita.getEstado(), vencida)).orElse(""));

@@ -2,6 +2,7 @@ package pe.edu.utp.medifast.security;
 
 import java.util.concurrent.TimeUnit;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.google.common.base.Ticker;
@@ -17,6 +18,7 @@ public class IntentosLoginService {
 	private static final int MAX_INTENTOS = 5;
 	private final Cache<String, Integer> intentos;
 
+	@Autowired
 	public IntentosLoginService() {
 		this(Ticker.systemTicker());
 	}

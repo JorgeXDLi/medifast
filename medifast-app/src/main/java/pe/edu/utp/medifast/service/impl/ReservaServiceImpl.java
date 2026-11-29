@@ -213,7 +213,7 @@ public class ReservaServiceImpl implements ReservaService {
 		boolean pendiente = cita.getEstado() == EstadoCitaEnum.PENDIENTE_PAGO;
 		boolean vencida = pendiente && (cita.getExpiraEn() == null || !cita.getExpiraEn().isAfter(ahora));
 		long segundosRestantes = pendiente && !vencida
-				? Duration.between(ahora, cita.getExpiraEn()).toSeconds()
+				? Duration.between(ahora.atZone(clock.getZone()), cita.getExpiraEn().atZone(clock.getZone())).toSeconds()
 				: 0;
 		BigDecimal monto = cita.getMonto() != null
 				? cita.getMonto()

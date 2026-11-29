@@ -19,8 +19,12 @@ spring:
     multipart:
       # RN-11 limita la constancia a 5 MB; PagoService lo valida con su mensaje. Este tope, más alto, solo corta
       # envíos muy grandes antes de leerlos.
-      max-file-size: 10MB
-      max-request-size: 11MB
+      max-file-size: ${PATHFILE_MAX_FILE_SIZE:10MB}
+      max-request-size: ${PATHFILE_MAX_REQUEST_SIZE:11MB}
+  web:
+    error:
+      whitelabel:
+        enabled: false
 
 management:
   endpoints:
@@ -44,7 +48,7 @@ info:
   app:
     nombre: MEDIFAST
     descripcion: Reserva de citas y simulación de pagos con Yape
-    version: '@project.version@'
+    version: "@project.version@"
 
 server:
   # Render asigna el puerto en la variable PORT; en local se usa 8080
@@ -54,9 +58,6 @@ server:
       timeout: 30m
       cookie:
         http-only: true
-  error:
-    whitelabel:
-      enabled: false
 
 medifast:
   # Constancias fuera de static/ (RNF06)
