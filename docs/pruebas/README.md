@@ -65,9 +65,15 @@ Reporte HTML: `medifast-app/target/site/jacoco/index.html` (también como artefa
 
 > **PENDIENTE (equipo):** ejecutar y adjuntar el reporte.
 >
-> Sugerencia: `docker run -t ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t https://medifast-phrl.onrender.com -r zap-baseline.html`
+> Ejecutar desde la raíz del repo (el volumen `-v` es obligatorio: ZAP escribe el reporte en `/zap/wrk`):
 >
-> Guardar el HTML en `docs/pruebas/evidencias/zap-baseline.html` y resumir abajo.
+> ```bash
+> mkdir -p docs/pruebas/evidencias
+> docker run --rm -v "$(pwd)/docs/pruebas/evidencias:/zap/wrk:rw" -t ghcr.io/zaproxy/zaproxy:stable \
+>   zap-baseline.py -t https://medifast-phrl.onrender.com -r zap-baseline.html
+> ```
+>
+> El reporte queda en `docs/pruebas/evidencias/zap-baseline.html`; resumir abajo. Código de salida `2` = hay advertencias (normal), no un error de ejecución.
 
 | Alerta ZAP | Riesgo | URL | Acción | Estado |
 | --- | --- | --- | --- | --- |
