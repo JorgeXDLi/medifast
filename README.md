@@ -1055,7 +1055,7 @@ flowchart LR
 
 | Tema | Qué hay | Documento |
 | --- | --- | --- |
-| **Despliegue** | `Dockerfile` multi-etapa (Maven 3.9 + Temurin 21 → JRE 21 Alpine, usuario sin root, `HEALTHCHECK`); Render despliega `main`; configuración por variables de entorno; `ci.yml` ejecuta las pruebas en cada PR | [docs/despliegue.md](docs/despliegue.md) |
+| **Despliegue** | `Dockerfile` multi-etapa (JDK 21 + `./mvnw` → JRE 21 con el JAR extraído para un arranque rápido, usuario sin root, puerto por `PORT`); Render despliega `main`; configuración por variables de entorno; `ci.yml` ejecuta las pruebas en cada PR | [docs/despliegue.md](docs/despliegue.md) |
 | **Monitoreo** | Logback con niveles por perfil, archivo rotativo y log de auditoría enmascarado; `/actuator/health` (estado de app y BD); `/actuator/metrics` con métricas JVM, HTTP y de negocio; UptimeRobot con alertas por correo | [docs/plan-monitoreo.md](docs/plan-monitoreo.md) |
 | **Mantenimiento** | Cron jobs: `GeneracionHorarioJob` (02:00, Spring `@Scheduled`) y evento MySQL `ev_vencer_reservas` (cada minuto); backup diario automatizado con rotación y prueba de restauración; scripts `backup.sh`, `restore.sh`, `verificar-salud.sh` | [docs/plan-mantenimiento.md](docs/plan-mantenimiento.md) |
 | **Pruebas** | Informe de pruebas de software (JUnit, Mockito, JaCoCo) y de seguridad (OWASP ZAP, Dependabot / Dependency-Check) | [docs/pruebas/README.md](docs/pruebas/README.md) |
@@ -1064,7 +1064,7 @@ flowchart LR
 
 | Endpoint | Acceso | Uso |
 | --- | --- | --- |
-| `/actuator/health` | Público | UptimeRobot y `HEALTHCHECK` de Docker. Sin sesión solo devuelve `{"status":"UP"}`; el médico ve el detalle (BD, disco) |
+| `/actuator/health` | Público | UptimeRobot y *Health Check Path* de Render. Sin sesión solo devuelve `{"status":"UP"}`; el médico ve el detalle (BD, disco) |
 | `/actuator/info` | Rol MEDICO | Nombre y versión desplegada |
 | `/actuator/metrics` | Rol MEDICO | `medifast.citas`, `medifast.pagos`, `medifast.eventos`, `http.server.requests`, `jvm.memory.used`, `hikaricp.connections.active` |
 

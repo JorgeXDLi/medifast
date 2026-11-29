@@ -18,8 +18,8 @@ Cómo se construye, configura y publica MEDIFAST en Internet. La arquitectura ge
 ```mermaid
 flowchart LR
     PR["Pull Request"] -->|"CI: ./mvnw verify"| MAIN["main"]
-    MAIN -->|"auto-deploy"| BUILD["Render: docker build<br/>mvn package"]
-    BUILD --> RUN["Contenedor<br/>java -jar app.jar (perfil prod)"]
+    MAIN -->|"auto-deploy"| BUILD["Render: docker build<br/>./mvnw package + extract"]
+    BUILD --> RUN["Contenedor<br/>java -jar (perfil prod)"]
     RUN -->|"JDBC"| DB[("Enzonic MySQL 8.4")]
     UR["UptimeRobot"] -->|"/actuator/health"| RUN
 ```
@@ -45,29 +45,37 @@ Plugins relevantes del `pom.xml`: `spring-boot-maven-plugin` (JAR ejecutable), `
 
 Construcción en dos etapas:
 
-1. **`build`** (`maven:3.9-eclipse-temurin-21`): descarga las dependencias en una capa aparte (`dependency:go-offline`, así se reaprovecha la caché si solo cambia el código) y ejecuta `mvn package -DskipTests`. Las pruebas ya corrieron en el CI del Pull Request.
-2. **Ejecución** (`eclipse-temurin:21-jre-alpine`): solo el JRE y el JAR; la imagen final es mucho más liviana que la de compilación.
+Es el mismo Dockerfile que usa el despliegue en EthioDeploy (GitHub Actions del fork de integración). Sirve para cualquier plataforma que asigne el puerto con la variable `PORT`, incluida Render.
+
+Construcción en dos etapas:
+
+1. **`build`** (`eclipse-temurin:21-jdk-jammy`): compila con el wrapper (`./mvnw -B -DskipTests clean package`), así que no depende de una imagen de Maven. Luego extrae el JAR con `java -Djarmode=tools ... extract`, que separa las dependencias (`lib/`) del código de la aplicación. Las pruebas ya corrieron en el CI del Pull Request.
+2. **Ejecución** (`eclipse-temurin:21-jre-jammy`): solo el JRE y el JAR extraído.
 
 Decisiones:
 
 | Decisión | Motivo |
 | --- | --- |
+| JAR extraído (`-Djarmode=tools extract`) | Arranque más rápido: la JVM no tiene que descomprimir el *fat JAR* al iniciar |
 | Usuario `medifast` sin privilegios de root | Si la aplicación se ve comprometida, el atacante no es root en el contenedor |
-| `-XX:MaxRAMPercentage=75 -XX:+UseSerialGC` | El plan gratuito de Render tiene 512 MB; el heap se ajusta a la memoria del contenedor |
-| `SPRING_PROFILES_ACTIVE=prod` por defecto | Logs de la aplicación en nivel INFO (DEBUG solo en desarrollo) |
 | `TZ=America/Lima` | Fechas de citas, cron jobs y logs en hora local del consultorio |
-| `server.port=${PORT:8080}` | Render asigna el puerto por la variable `PORT` |
-| `HEALTHCHECK` contra `/actuator/health` | Docker y Render detectan si la app dejó de responder |
-| `.dockerignore` | No envía `target/`, `logs/` ni `uploads/` al contexto de construcción |
+| `-Dserver.port=${PORT:-3000}` y `-Dserver.address=0.0.0.0` | La plataforma asigna el puerto con `PORT` (Render lo inyecta); sin `PORT`, el contenedor escucha en el 3000 |
+| `$JAVA_OPTS` en el comando de arranque | Opciones de la JVM configurables desde la plataforma sin reconstruir la imagen (ver §4.2) |
+| Sin `HEALTHCHECK` en la imagen | La imagen `jammy` no trae `wget` ni `curl`. El estado lo comprueban el *Health Check Path* de Render y UptimeRobot (`/actuator/health`) |
+| `.dockerignore` | No envía `target/`, `logs/` ni `uploads/` al contexto de construcción (el wrapper es `only-script` y no necesita `maven-wrapper.jar`) |
+
+> Fuera de Docker, la aplicación usa `server.port=${PORT:8080}` (`application.yml`): en local escucha en el 8080 y en el contenedor, en el 3000.
 
 Prueba local (requiere Docker):
 
 ```bash
 docker build -t medifast-app medifast-app
-docker run --rm -p 8080:8080 \
+docker run --rm -p 3000:3000 \
+  -e SPRING_PROFILES_ACTIVE=prod \
   -e MEDIFAST_DB_URL="jdbc:mysql://host.docker.internal:3306/medifast?serverTimezone=America/Lima" \
+  -e MEDIFAST_DB_USER=... -e MEDIFAST_DB_PASSWORD=... \
   medifast-app
-curl http://localhost:8080/actuator/health   # {"status":"UP"}
+curl http://localhost:3000/actuator/health   # {"status":"UP"}
 ```
 
 ---
@@ -94,8 +102,9 @@ Se configuran en Render → *Environment*. **Ningún secreto va en el repositori
 | `MEDIFAST_DB_URL` | `jdbc:mysql://<host-enzonic>:<puerto>/<bd>?serverTimezone=America/Lima` | Sí |
 | `MEDIFAST_DB_USER` | Usuario de aplicación (solo `SELECT, INSERT, UPDATE, DELETE`) | Sí |
 | `MEDIFAST_DB_PASSWORD` | (secreto) | Sí |
-| `SPRING_PROFILES_ACTIVE` | `prod` (ya definido en la imagen) | No |
-| `MEDIFAST_UPLOADS_DIR` | `/app/uploads/comprobantes` (ya definido en la imagen) | No |
+| `SPRING_PROFILES_ACTIVE` | `prod` (la imagen no lo define; sin él, los logs quedan en DEBUG) | Sí |
+| `JAVA_OPTS` | `-XX:MaxRAMPercentage=75 -XX:+UseSerialGC` (ajusta el heap a los 512 MB del plan gratuito de Render) | Recomendada |
+| `MEDIFAST_UPLOADS_DIR` | `/app/uploads/comprobantes` (directorio ya creado en la imagen) | No |
 | `MEDIFAST_YAPE_NUMERO` | Número de Yape de ejemplo | No |
 
 ### 4.3 Base de datos en Enzonic
@@ -140,5 +149,6 @@ Se configuran en Render → *Environment*. **Ningún secreto va en el repositori
 | 2 | El `Dockerfile` usado en Render no estaba versionado | Se configuró fuera del repositorio | `medifast-app/Dockerfile` + `.dockerignore` en el repo | ✅ |
 | 3 | `/actuator/health` redirigía al login (302) | `SecurityConfig` exigía sesión para todas las rutas | Health público; el resto de actuator, solo para el rol MEDICO (`SecurityConfigActuatorTest`) | ✅ |
 | 4 | El puerto del contenedor no seguía la variable `PORT` | `server.port` fijo en 8080 | `server.port=${PORT:8080}` | ✅ |
-| 5 | Logs en DEBUG en producción si no se activa el perfil | `SPRING_PROFILES_ACTIVE` sin definir | Valor `prod` por defecto en la imagen | ✅ |
+| 5 | Logs en DEBUG en producción si no se activa el perfil | `SPRING_PROFILES_ACTIVE` sin definir | `SPRING_PROFILES_ACTIVE=prod` obligatoria en las variables de entorno de la plataforma (§4.2) | ✅ |
 | 6 | Constancias de pago en disco efímero | Plan gratuito sin disco persistente | Riesgo aceptado y documentado ([plan de mantenimiento §4](plan-mantenimiento.md#4-riesgos-conocidos)) | ⚠️ |
+| 7 | Dos versiones del `Dockerfile` (Render en el 8080 y EthioDeploy en el 3000) | Se crearon en ramas distintas y chocaron al integrar `main` | Se unificó en la versión de EthioDeploy; el perfil y la memoria de la JVM pasan a variables de entorno (§4.2) | ✅ |
