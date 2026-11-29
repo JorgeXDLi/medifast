@@ -96,7 +96,7 @@
 
 <footer class="registro-footer">Consultorio Medifast · Dr. Moisés Barrantes Cabrera · Trujillo, Perú</footer>
 <div th:replace="~{fragments/layout :: scripts}"></div>
-<script>
+<script th:nonce="${cspNonce}">
     const tipoDocumento = document.getElementById("tipoDocumento");
     const numeroDocumento = document.getElementById("numeroDocumento");
 

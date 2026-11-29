@@ -247,7 +247,7 @@
 
 <footer class="perfil-footer agenda-footer">Consultorio Medifast · Dr. Moisés Barrantes Cabrera · Trujillo, Perú</footer>
 <div th:replace="~{fragments/layout :: scripts}"></div>
-<script>
+<script th:nonce="${cspNonce}">
     // Modales del motivo: contador, validación en cliente con los mismos mensajes del servidor y reapertura
     // automática cuando el servidor devolvió un error.
     document.querySelectorAll(".detalle-modal").forEach((modal) => {

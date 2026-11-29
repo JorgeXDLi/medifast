@@ -207,7 +207,7 @@
     <footer class="reserva-footer">Consultorio Medifast · <span th:text="${nombreMedico}">Dr. Moisés Barrantes Cabrera</span> · Trujillo, Perú</footer>
 </main>
 
-<script th:inline="javascript">
+<script th:nonce="${cspNonce}" th:inline="javascript">
     (() => {
         const fecha = /*[[${fechaCorta}]]*/ "Mié 11 nov";
         const resumen = document.getElementById("resumenHora");

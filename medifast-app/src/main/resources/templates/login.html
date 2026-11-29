@@ -136,7 +136,7 @@
         </section>
     </main>
     <div th:replace="~{fragments/layout :: scripts}"></div>
-    <script>
+    <script th:nonce="${cspNonce}">
         document.querySelector(".login-password-toggle").addEventListener("click", function () {
             const password = document.getElementById("contrasena");
             const visible = password.type === "password";

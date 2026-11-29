@@ -15,9 +15,9 @@ Revisión del repositorio contra [PROY_INDICACIONES Y RUBRICA _I58N.pdf](../../P
 > - **Coherencia:** README actualizado (despliegue dentro del alcance, RNF16–18, §15).
 > - **Sustentación:** [MEDIFAST_Final_Sustentacion.pptx](MEDIFAST_Final_Sustentacion.pptx) (16 diapositivas, con notas del orador).
 >
-> **Actualización 2026-11-29.** Se ejecutaron OWASP ZAP (baseline: 0 altas, 2 medias, 6 bajas) y OWASP Dependency-Check (3 dependencias con 16 CVE, una de ellas falso positivo); reportes y análisis en [`docs/pruebas/README.md` §2.2–2.3](../pruebas/README.md). Las correcciones están en curso: CSP y SRI a medio implementar (`CspNonceFilterTest` falla), y faltan actualizar Tomcat y MySQL Connector/J y volver a escanear.
+> **Actualización 2026-11-29.** Se ejecutaron OWASP ZAP (baseline: 0 altas, 2 medias, 6 bajas) y OWASP Dependency-Check (3 dependencias con 16 CVE, una de ellas falso positivo) y se corrigieron todos los hallazgos crítico, alto y medio: CSP con nonce + SRI, Spring Boot 4.1.3 (Tomcat 11.0.27, MySQL Connector/J 26.10.0) y supresión justificada del falso positivo. La re-ejecución de Dependency-Check da 0 CVE. Detalle en [`docs/pruebas/README.md` §2.2–2.3](../pruebas/README.md).
 >
-> **Sigue pendiente (equipo):** completar las correcciones de ZAP y Dependency-Check y re-escanear, configurar los secretos `MEDIFAST_BACKUP_*` en GitHub, apuntar UptimeRobot a `/actuator/health`, pruebas manuales P0–P10 con capturas y ensayo de la sustentación. Las secciones siguientes reflejan el estado **antes** de esta actualización.
+> **Sigue pendiente (equipo):** desplegar y repetir el escaneo ZAP, configurar los secretos `MEDIFAST_BACKUP_*` en GitHub, apuntar UptimeRobot a `/actuator/health`, pruebas manuales P0–P10 con capturas y ensayo de la sustentación. Las secciones siguientes reflejan el estado **antes** de esta actualización.
 
 ---
 
