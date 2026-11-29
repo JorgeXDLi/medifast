@@ -1,0 +1,88 @@
+# MEDIFAST — Respaldo diario de la BD de producción (Enzonic) + prueba de restauración
+# Plan de mantenimiento: docs/plan-mantenimiento.md
+#
+# Secretos del repositorio (Settings → Secrets and variables → Actions):
+#   MEDIFAST_BACKUP_HOST, MEDIFAST_BACKUP_PORT, MEDIFAST_BACKUP_USER, MEDIFAST_BACKUP_PASSWORD
+# Variable opcional: MEDIFAST_BACKUP_DB (por defecto "medifast")
+name: Backup BD
+
+on:
+  schedule:
+    # 07:00 UTC = 02:00 America/Lima (baja actividad del consultorio)
+    - cron: "0 7 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup-bd
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Respaldar BD
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      archivo: ${{ steps.respaldo.outputs.archivo }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar cliente MySQL
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq mysql-client
+
+      - name: Ejecutar scripts/backup.sh
+        id: respaldo
+        env:
+          MEDIFAST_BACKUP_HOST: ${{ secrets.MEDIFAST_BACKUP_HOST }}
+          MEDIFAST_BACKUP_PORT: ${{ secrets.MEDIFAST_BACKUP_PORT }}
+          MEDIFAST_BACKUP_USER: ${{ secrets.MEDIFAST_BACKUP_USER }}
+          MEDIFAST_BACKUP_PASSWORD: ${{ secrets.MEDIFAST_BACKUP_PASSWORD }}
+          MEDIFAST_BACKUP_DB: ${{ vars.MEDIFAST_BACKUP_DB || 'medifast' }}
+          MEDIFAST_BACKUP_DIR: backups
+        run: |
+          scripts/backup.sh
+          echo "archivo=$(ls backups/medifast_*.sql.gz | head -n 1)" >> "$GITHUB_OUTPUT"
+
+      # El respaldo contiene datos personales: se guarda como artefacto privado del repo, nunca en git
+      - name: Guardar respaldo (retención 30 días)
+        uses: actions/upload-artifact@v4
+        with:
+          name: medifast-backup-${{ github.run_number }}
+          path: backups/medifast_*.sql.gz
+          retention-days: 30
+          if-no-files-found: error
+
+  restauracion:
+    name: Probar restauración
+    needs: backup
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -proot"
+          --health-interval=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar cliente MySQL
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq mysql-client
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: medifast-backup-${{ github.run_number }}
+          path: backups
+
+      - name: Ejecutar scripts/restore.sh en un MySQL temporal
+        env:
+          MEDIFAST_RESTORE_HOST: 127.0.0.1
+          MEDIFAST_RESTORE_PASSWORD: root
+          MEDIFAST_RESTORE_DB: ${{ vars.MEDIFAST_BACKUP_DB || 'medifast' }}
+        run: scripts/restore.sh "$(ls backups/medifast_*.sql.gz | head -n 1)" --si

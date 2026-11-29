@@ -9,10 +9,13 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
+import io.micrometer.core.instrument.MeterRegistry;
+
 /**
  * Registra los eventos de auditoría en {@code logs/auditoria.log} (RNF13). Cada línea lleva el evento, el usuario
  * enmascarado, la IP de origen y un detalle con IDs internos: nunca contraseñas, documentos completos ni nombres
- * (RNF07).
+ * (RNF07). Además incrementa el contador {@code medifast.eventos{evento=...}} expuesto en
+ * {@code /actuator/metrics} (plan de monitoreo, docs/plan-monitoreo.md).
  */
 @Component
 public class Auditoria {
@@ -20,6 +23,13 @@ public class Auditoria {
 	private static final Logger LOG = LoggerFactory.getLogger("AUDITORIA");
 	private static final int ANCHO_EVENTO = 15;
 	private static final String SIN_DATO = "-";
+	static final String METRICA_EVENTOS = "medifast.eventos";
+
+	private final MeterRegistry registro;
+
+	public Auditoria(MeterRegistry registro) {
+		this.registro = registro;
+	}
 
 	public enum Evento {
 		LOGIN_OK, LOGIN_FALLIDO, LOGOUT, REGISTRO, RESERVA, CONSTANCIA, PAGO_VALIDADO, PAGO_RECHAZADO, CANCELACION, ASISTENCIA, PERFIL, CONTRASENA
@@ -37,6 +47,7 @@ public class Auditoria {
 				"usuario=" + Enmascarador.documento(numeroDocumento), "ip=" + ipActual(),
 				StringUtils.defaultString(detalle));
 		LOG.info(linea.strip());
+		registro.counter(METRICA_EVENTOS, "evento", evento.name()).increment();
 	}
 
 	private static String ipActual() {

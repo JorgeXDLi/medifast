@@ -27,6 +27,9 @@ public class SecurityConfig {
 		http
 				.authorizeHttpRequests(auth -> auth
 						.requestMatchers("/login", "/registro", "/error", "/css/**", "/js/**", "/img/**").permitAll()
+						// Monitoreo: UptimeRobot consulta health sin sesión; el resto de actuator solo lo ve el médico
+						.requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+						.requestMatchers("/actuator/**").hasRole("MEDICO")
 						.requestMatchers("/paciente/**").hasRole("PACIENTE")
 						.requestMatchers("/medico/**").hasRole("MEDICO")
 						.anyRequest().authenticated())
